@@ -13,7 +13,7 @@ function Join-EnvironmentModuleInfos([EnvironmentModuleCore.EnvironmentModuleInf
     $result.Dependencies = @()
 
     # Merge all dependencies
-    $allDependencies = [ordered] @{}
+    $allDependencies = [System.Collections.Specialized.OrderedDictionary]::new()
 
     foreach($dependency in $Base.Dependencies) {
         $nameParts = Split-EnvironmentModuleName $dependency.ModuleFullName
@@ -32,6 +32,7 @@ function Join-EnvironmentModuleInfos([EnvironmentModuleCore.EnvironmentModuleInf
         }
 
         $allDependencies = Select-MergeEnvironmentModule -Dependency $dependency -KnownDependencies $allDependencies
+        Write-Verbose "Got dependencies: $($allDependencies.Keys | ConvertTo-Json -Compress)"
     }
 
     # Set all dependencies
@@ -54,11 +55,11 @@ function Join-EnvironmentModuleInfos([EnvironmentModuleCore.EnvironmentModuleInf
     return $result
 }
 
-function Select-MergeEnvironmentModule([EnvironmentModuleCore.DependencyInfo] $Dependency, [hashtable] $KnownDependencies) {
+function Select-MergeEnvironmentModule([EnvironmentModuleCore.DependencyInfo] $Dependency, [System.Collections.Specialized.OrderedDictionary] $KnownDependencies) {
     $moduleNameParts = Split-EnvironmentModuleName $Dependency.ModuleFullName
     $name = $moduleNameParts.Name
 
-    if(-not $knownDependencies.ContainsKey($name)) {
+    if(-not $knownDependencies.Contains($name)) {
         # No module with the same name was part of the dependencies
         $KnownDependencies[$name] = @($Dependency)
         return $KnownDependencies
