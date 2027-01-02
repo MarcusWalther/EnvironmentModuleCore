@@ -7,10 +7,10 @@
       <img src="https://dev.azure.com/MarcusWalther/EnvironmentModuleCore/_apis/build/status/Master.EnvironmentModuleCore?branchName=master" alt="Azure Pipeline">
     </a>
     <a href="">
-      <img alt="Azure DevOps tests" src="https://img.shields.io/azure-devops/tests/MarcusWalther/EnvironmentModuleCore/7">
+      <img alt="Azure DevOps tests" src="https://img.shields.io/azure-devops/tests/MarcusWalther/EnvironmentModuleCore/7/master">
     </a>
     <a href="https://www.powershellgallery.com/packages/EnvironmentModuleCore">
-      <img src="https://img.shields.io/powershellgallery/vpre/EnvironmentModuleCore.svg" alt="Powershell Gallery Package">
+      <img src="https://img.shields.io/powershellgallery/v/EnvironmentModuleCore.svg" alt="Powershell Gallery Package">
     </a>
     <a href="https://github.com/MarcusWalther/EnvironmentModuleCore/blob/master/LICENSE.md">
       <img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="MIT License">
