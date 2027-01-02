@@ -1,11 +1,53 @@
 param(
 	[System.IO.DirectoryInfo] $Folder = (Join-Path "Nuget" "EnvironmentModuleCore"),
-	[string] $NugetSource = "nuget.org",
+	[string] $NugetSource = "https://api.nuget.org/v3/index.json",
 	[string] $PowershellExecutable = "pwsh",
 	[string] $Suffix = "local",
 	[string] $NuGetApiKey = $null,
 	[switch] $AllowPrerelease
 )
+
+function Restore-NugetLibraries() {
+	# Create the nuget directory
+	$nugetDirectory = Join-Path $PSScriptRoot "Nuget"
+	$packagesDirectory = Join-Path $nugetDirectory "packages"
+
+	New-Item -ItemType directory -Force $nugetDirectory
+	Push-Location $nugetDirectory
+	
+	$csprojPath = Join-Path $nugetDirectory "Restore.tmp.csproj"
+	$prereleaseFlag = if ($AllowPrerelease) { "-*" } else { "" }
+	
+	# Create a temporary project file
+@"
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="EnvironmentModuleCore" Version="*$prereleaseFlag" />
+  </ItemGroup>
+</Project>
+"@ | Set-Content -Path $csprojPath -Encoding UTF8
+
+	# Download the nuget packages
+	dotnet restore "$csprojPath" --source $NugetSource --packages "$packagesDirectory"
+	
+	# Copy the downloaded dll to the root directory
+	$dll = Get-ChildItem -Path "$packagesDirectory" -Filter "EnvironmentModuleCore.dll" -Recurse |
+		   Where-Object { $_.FullName -match "lib[/\\](net8\.0|netstandard2\.\d)" } |
+		   Select-Object -First 1
+
+	if ($dll) {
+		Copy-Item -Path $dll.FullName -Destination $PSScriptRoot -Force
+		Write-Verbose "Found library $($dll.FullName)"
+	} else {
+		throw "EnvironmentModuleCore.dll was not found in NuGet package"
+	}
+	Pop-Location
+	
+	Remove-Item -Recurse -Force "$nugetDirectory"
+}
 
 task Prepare {
 	<#
@@ -13,30 +55,7 @@ task Prepare {
 	Download the latest compiled .Net Standard libraries from Nuget that are required to use the module.
 	#>
 
-	Push-Location
-	Set-Location "$PSScriptRoot"
-
-	# Create the nuget directory
-	$nugetDirectory = "Nuget"
-
-	New-Item -ItemType directory -Force $nugetDirectory
-	Set-Location $nugetDirectory
-
-	$cmdArguments = "install", "EnvironmentModuleCore", "-Source", "$NugetSource"
-	if($AllowPrerelease) {
-		$cmdArguments += '-Prerelease'
-	}
-
-	nuget $cmdArguments
-
-	$libraries = (Get-ChildItem "." "lib" -Recurse) | ForEach-Object {Get-ChildItem $_.FullName (Join-Path "netstandard2.0" "*.dll")} | Select-Object -ExpandProperty "FullName"
-	foreach($library in $libraries) {
-		Copy-Item $library ".."
-		Write-Verbose "Found library $library"
-	}
-
-	Pop-Location
-	Remove-Item -Recurse -Force "Nuget"
+	Restore-NugetLibraries
 }
 
 task Test {
