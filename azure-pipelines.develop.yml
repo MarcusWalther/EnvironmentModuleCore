@@ -20,8 +20,10 @@ jobs:
         version: '8.0.x'
     - script: |
         sudo apt-get update
-        sudo apt-get install -y mono-complete
-      displayName: Install Mono
+        sudo apt-get install -y ca-certificates mono-complete
+        sudo update-ca-certificates
+        sudo cert-sync /etc/ssl/certs/ca-certificates.crt
+      displayName: 'Install Mono and sync SSL certificates'
     - task: NuGetToolInstaller@1
     - task: NuGetAuthenticate@1
 
